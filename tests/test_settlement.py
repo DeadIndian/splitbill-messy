@@ -1,6 +1,7 @@
 import pytest
 
-from app.settlement_engine import balances_for, settle
+from app.ledger import net_balances
+from app.settlement_engine import settle
 
 PEOPLE = ["Dev", "Rhea", "Asha"]
 
@@ -15,19 +16,18 @@ def test_leftover_rupee_goes_to_the_first_name():
 
 
 def test_two_leftover_rupees_go_to_the_first_two_names():
-    balances = balances_for([expense("101.00")], PEOPLE)
-    assert balances == {"Dev": -34.0, "Rhea": -34.0, "Asha": 68.0}
+    balances = net_balances([expense("101.00")])
+    assert balances == {"Dev": -3400, "Rhea": -3400, "Asha": 6800}
 
 
 def test_leftover_follows_the_expense_order():
-    balances = balances_for([expense("100.00", ["Rhea", "Dev", "Asha"])], PEOPLE)
-    assert balances == {"Dev": -33.0, "Rhea": -34.0, "Asha": 67.0}
+    balances = net_balances([expense("100.00", ["Rhea", "Dev", "Asha"])])
+    assert balances == {"Dev": -3300, "Rhea": -3400, "Asha": 6700}
 
 
 @pytest.mark.parametrize("amount", ["100.50", "0.50", "2.00"])
 def test_no_money_is_lost(amount):
-    balances = balances_for([expense(amount)], PEOPLE)
-    assert sum(balances.values()) == pytest.approx(0)
+    assert sum(net_balances([expense(amount)]).values()) == 0
 
 
 def test_paying_only_for_yourself_creates_no_transfer():
@@ -51,3 +51,14 @@ def test_several_creditors_are_paid_in_member_order():
         {"from": "Rhea", "to": "Asha", "amount": "30.00"},
         {"from": "Meera", "to": "Dev", "amount": "10.50"},
     ]
+
+
+def test_leftover_goes_to_whoever_has_received_fewest():
+    balances = net_balances([expense("100.00"), expense("100.00")])
+    assert balances == {"Dev": -6700, "Rhea": -6700, "Asha": 13400}
+
+
+def test_paise_do_not_count_as_a_leftover_rupee():
+    pair = ["Dev", "Rhea"]
+    balances = net_balances([expense("0.50", pair), expense("3.00", pair)])
+    assert balances == {"Dev": -250, "Rhea": -100, "Asha": 350}
