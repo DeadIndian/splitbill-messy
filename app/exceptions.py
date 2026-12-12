@@ -1,14 +1,13 @@
-from functools import wraps
-
-from fastapi.responses import JSONResponse
+"""Deliberate client errors. Anything else is a real crash and stays a 500."""
 
 
-def swallow(fn):
-    @wraps(fn)
-    def inner(*args, **kwargs):
-        try:
-            return fn(*args, **kwargs)
-        except Exception:
-            return JSONResponse(status_code=500, content={"detail": "something broke"})
+class ApiError(Exception):
+    status_code = 400
 
-    return inner
+
+class BadInput(ApiError):
+    pass
+
+
+class GroupNotFound(ApiError):
+    status_code = 404
