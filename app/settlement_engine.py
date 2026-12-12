@@ -18,7 +18,7 @@ def balances_for(expenses, members):
         participants = expense["participants"] or list(members)
         shares = split_shares(amount, len(participants))
         balances[expense["payer"]] = round(balances[expense["payer"]] + amount, 2)
-        for person, share in zip(participants, shares):
+        for person, share in zip(participants, shares, strict=True):
             balances[person] = round(balances[person] - share, 2)
     return balances
 

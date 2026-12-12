@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
@@ -18,6 +20,9 @@ def require_group(group_id: str) -> dict:
         if group is not None:
             return group
     raise GroupNotFound("group not found")
+
+
+ExistingGroup = Annotated[dict, Depends(require_group)]
 
 
 def is_text(value):
@@ -57,5 +62,5 @@ def post_group(payload: dict):
 
 
 @router.get("/groups/{group_id}")
-def read_group(group: dict = Depends(require_group)):
+def read_group(group: ExistingGroup):
     return JSONResponse(content=group)

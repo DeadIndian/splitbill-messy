@@ -7,9 +7,8 @@ from app.main import create_app
 
 
 def main() -> None:
-    handle = tempfile.NamedTemporaryFile(prefix="splitbill-", suffix=".db", delete=False)
-    handle.close()
-    os.environ["SPLITBILL_DB"] = handle.name
+    with tempfile.NamedTemporaryFile(prefix="splitbill-", suffix=".db", delete=False) as handle:
+        os.environ["SPLITBILL_DB"] = handle.name
     client = TestClient(create_app())
     created = client.post(
         "/groups",
