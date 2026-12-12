@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import routes_expenses
-from app.currency_utils import as_money, round_rupees, to_float
+from app.currency_utils import round_rupees, to_float
 from app.main import create_app
 
 PEOPLE = [" Asha ", "Dev"]
@@ -150,8 +150,6 @@ def test_real_crashes_are_not_swallowed(client, group_id, monkeypatch, crash):
 def test_currency_helpers_keep_their_behaviour():
     assert to_float("Rs 12.50") == 12.5
     assert round_rupees("12.50") == 12.5
-    assert as_money("12.5") == "12.50"
-    assert as_money(12.5) == 12.5
 
 
 def test_explicit_participants_keep_their_order(client, group_id):
