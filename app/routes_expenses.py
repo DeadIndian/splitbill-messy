@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from app.currency_utils import parse_amount
@@ -6,7 +6,7 @@ from app.db import insert_expense, list_expenses
 from app.exceptions import BadInput
 from app.models import expense_payload
 from app.notifications import format_summary
-from app.routes_groups import is_text, require_group
+from app.routes_groups import ExistingGroup, is_text
 from app.settlement_engine import settle
 
 router = APIRouter()
@@ -43,7 +43,7 @@ def _check_expense(payload, members):
 
 
 @router.post("/groups/{group_id}/expenses")
-def post_expense(payload: dict, group: dict = Depends(require_group)):
+def post_expense(payload: dict, group: ExistingGroup):
     payer, amount, description, participants = _check_expense(payload, group["participants"])
     expense_id = insert_expense(group["id"], payer, amount, description, participants)
     return JSONResponse(
@@ -53,12 +53,12 @@ def post_expense(payload: dict, group: dict = Depends(require_group)):
 
 
 @router.get("/groups/{group_id}/settlement")
-def read_settlement(group: dict = Depends(require_group)):
+def read_settlement(group: ExistingGroup):
     expenses = list_expenses(group["id"])
     return JSONResponse(content={"transfers": settle(expenses, group["participants"])})
 
 
 @router.get("/groups/{group_id}/summary")
-def read_summary(group: dict = Depends(require_group)):
+def read_summary(group: ExistingGroup):
     transfers = settle(list_expenses(group["id"]), group["participants"])
     return JSONResponse(content={"summary": format_summary(group["name"], transfers)})
