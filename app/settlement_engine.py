@@ -1,14 +1,23 @@
 from app.currency_utils import as_money, round_rupees
 
 
+def split_shares(amount, count):
+    """Split in whole rupees. Leftover rupees go to the earlier names, then any paise."""
+    rupees, paise = divmod(round(amount * 100), 100)
+    base, extra = divmod(rupees, count)
+    shares = [float(base + (index < extra)) for index in range(count)]
+    shares[extra] = round(shares[extra] + paise / 100, 2)
+    return shares
+
+
 def balances_for(expenses, members):
     balances = {member: 0.0 for member in members}
     for expense in expenses:
         amount = round_rupees(expense["amount"])
         participants = expense["participants"] or list(members)
-        share = round(amount / len(participants), 2)
+        shares = split_shares(amount, len(participants))
         balances[expense["payer"]] = round(balances[expense["payer"]] + amount, 2)
-        for person in participants:
+        for person, share in zip(participants, shares):
             balances[person] = round(balances[person] - share, 2)
     return balances
 
